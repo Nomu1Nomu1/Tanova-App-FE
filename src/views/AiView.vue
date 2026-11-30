@@ -960,8 +960,40 @@ button.tool:hover,
   text-align: center;
   color: var(--muted);
 }
-.more {
-  align-self: center;
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+.pager__pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pager__btn,
+.pager__num {
+  padding: 6px 11px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--green-900);
+  background: var(--green-50);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pager__num--active {
+  color: #fff;
+  background: var(--green-500);
+  border-color: var(--green-500);
+}
+.pager__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 @media (max-width: 1100px) {
