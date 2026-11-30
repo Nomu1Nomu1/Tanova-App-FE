@@ -200,7 +200,7 @@ const shown = computed(() => filtered.value.slice(0, visible.value))
 
 /* ---------- Upload foto tanaman & diagnosis ---------- */
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAX_BYTES = 5 * 1024 * 1024 // sesuai MAX_UPLOAD_MB backend (5 MB)
+const MAX_BYTES = 50 * 1024 * 1024 // sesuai MAX_UPLOAD_MB backend (50 MB)
 
 const fileInput = ref(null)
 const uploading = ref(false)
@@ -252,7 +252,7 @@ async function onFileSelected(event) {
     return
   }
   if (file.size === 0 || file.size > MAX_BYTES) {
-    uploadError.value = 'Ukuran foto maksimal 5 MB dan tidak boleh kosong.'
+    uploadError.value = 'Ukuran foto maksimal 50 MB dan tidak boleh kosong.'
     return
   }
 
@@ -316,7 +316,7 @@ async function onFileSelected(event) {
           type="button"
           class="btn btn--solid"
           :disabled="uploading || !canUpload"
-          :title="canUpload ? 'Maks 5 MB (JPG, PNG, WebP)' : 'Hanya admin atau operator yang dapat mengunggah'"
+          :title="canUpload ? 'Maks 50 MB (JPG, PNG, WebP)' : 'Hanya admin atau operator yang dapat mengunggah'"
           @click="fileInput?.click()"
         >
           <Icon name="leaf" />
