@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import ProfilePopover from './ProfilePopover.vue'
-import heroIllustration from '../assets/icons/hero-illustration.svg'
+import tanovaLogo from '../assets/image/tanova-logo.png'
 
 defineProps({
   active: { type: String, default: 'dashboard' },
@@ -76,7 +76,7 @@ onBeforeUnmount(() => {
     <aside id="dash-sidebar" class="side" :class="{ 'side--open': sideOpen }">
       <div>
         <div class="side__brand">
-          <span class="logo"><img :src="heroIllustration" alt="Tanova" /></span>
+          <span class="logo"><img :src="tanovaLogo" alt="Tanova - App" /></span>
           <div>
             <strong>Sistem Aktif</strong>
             <button
@@ -149,8 +149,8 @@ onBeforeUnmount(() => {
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <span class="logo logo--sm"><img :src="heroIllustration" alt="Tanova" /></span>
-          <strong>Tanova</strong>
+          <span class="logo logo--sm"><img :src="tanovaLogo" alt="Tanova - App" /></span>
+          <strong>Tanova - App</strong>
         </div>
         <div class="topbar__actions">
           <Icon name="bellFill" />
@@ -493,14 +493,14 @@ onBeforeUnmount(() => {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--green-700);
-  color: #fff;
+  background: #fff;
+  border: 1px solid var(--line);
   overflow: hidden;
 }
 .logo img {
   display: block;
-  width: 62%;
-  height: 62%;
+  width: 80%;
+  height: 80%;
   object-fit: contain;
 }
 .logo--sm {
@@ -656,6 +656,13 @@ onBeforeUnmount(() => {
     background: rgba(0, 0, 0, 0.4);
   }
 
+  .topbar {
+    position: sticky;
+    top: 12px;
+    z-index: 30;
+    box-shadow: 0 2px 10px rgba(58, 95, 11, 0.12);
+  }
+
   .topbar__menu {
     display: grid;
   }
@@ -676,6 +683,7 @@ onBeforeUnmount(() => {
   }
 
   .topbar {
+    top: 8px;
     padding: 10px 12px;
     border-radius: 14px;
   }
