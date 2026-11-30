@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '../components/Icon.vue'
 import { aiService, API_ORIGIN, loadAiOverview } from '../services/aiService.js'
 import { formatStamp, mapDiagnosis, mapRisks } from '../services/aiMappers.js'
@@ -172,12 +172,11 @@ onMounted(async () => {
   loading.value = false
 })
 
-const PAGE_SIZE = 6
 const query = ref('')
 const resultFilter = ref('all')
 const dateFilter = ref('all')
 const newestFirst = ref(true)
-const currentPage = ref(1)
+const visible = ref(6)
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -197,19 +196,7 @@ const filtered = computed(() => {
   })
   return newestFirst.value ? list : [...list].reverse()
 })
-
-const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)))
-const shown = computed(() => {
-  const start = (currentPage.value - 1) * PAGE_SIZE
-  return filtered.value.slice(start, start + PAGE_SIZE)
-})
-
-watch([query, resultFilter, dateFilter, newestFirst], () => {
-  currentPage.value = 1
-})
-watch(totalPages, (tp) => {
-  if (currentPage.value > tp) currentPage.value = tp
-})
+const shown = computed(() => filtered.value.slice(0, visible.value))
 
 /* ---------- Upload foto tanaman & diagnosis ---------- */
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -496,35 +483,14 @@ async function onFileSelected(event) {
       </div>
       <p v-else class="empty">Tidak ada gambar yang cocok dengan pencarianmu.</p>
 
-      <nav v-if="totalPages > 1" class="pagination" aria-label="Paginasi galeri">
-        <button
-          type="button"
-          class="btn btn--tiny"
-          :disabled="currentPage <= 1"
-          @click="currentPage--"
-        >
-          Sebelumnya
-        </button>
-        <button
-          v-for="p in totalPages"
-          :key="p"
-          type="button"
-          class="btn btn--tiny page-num"
-          :class="{ 'page-num--active': p === currentPage }"
-          :aria-current="p === currentPage ? 'page' : undefined"
-          @click="currentPage = p"
-        >
-          {{ p }}
-        </button>
-        <button
-          type="button"
-          class="btn btn--tiny"
-          :disabled="currentPage >= totalPages"
-          @click="currentPage++"
-        >
-          Berikutnya
-        </button>
-      </nav>
+      <button
+        v-if="shown.length < filtered.length"
+        type="button"
+        class="btn btn--ghost more"
+        @click="visible += 6"
+      >
+        Muat lebih banyak
+      </button>
     </section>
   </div>
 </template>
@@ -959,25 +925,8 @@ button.tool:hover,
   text-align: center;
   color: var(--muted);
 }
-.pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.pagination .btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.page-num {
-  min-width: 28px;
-  justify-content: center;
-}
-.page-num--active {
-  color: #fff !important;
-  background: var(--green-500) !important;
-  border-color: var(--green-500) !important;
+.more {
+  align-self: center;
 }
 
 @media (max-width: 1100px) {
