@@ -656,6 +656,13 @@ onBeforeUnmount(() => {
     background: rgba(0, 0, 0, 0.4);
   }
 
+  .topbar {
+    position: sticky;
+    top: 10px;
+    z-index: 30;
+    box-shadow: 0 2px 10px rgba(47, 74, 10, 0.08);
+  }
+
   .topbar__menu {
     display: grid;
   }

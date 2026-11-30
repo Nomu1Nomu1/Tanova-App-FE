@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from '../components/Icon.vue'
 import { aiService, API_ORIGIN, loadAiOverview } from '../services/aiService.js'
 import { formatStamp, mapDiagnosis, mapRisks } from '../services/aiMappers.js'
@@ -172,11 +172,16 @@ onMounted(async () => {
   loading.value = false
 })
 
+const PAGE_SIZE = 6
 const query = ref('')
 const resultFilter = ref('all')
 const dateFilter = ref('all')
 const newestFirst = ref(true)
-const visible = ref(6)
+const currentPage = ref(1)
+
+watch([query, resultFilter, dateFilter, newestFirst], () => {
+  currentPage.value = 1
+})
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -196,7 +201,13 @@ const filtered = computed(() => {
   })
   return newestFirst.value ? list : [...list].reverse()
 })
-const shown = computed(() => filtered.value.slice(0, visible.value))
+
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)))
+const safePage = computed(() => Math.min(currentPage.value, totalPages.value))
+const shown = computed(() => {
+  const start = (safePage.value - 1) * PAGE_SIZE
+  return filtered.value.slice(start, start + PAGE_SIZE)
+})
 
 /* ---------- Upload foto tanaman & diagnosis ---------- */
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -289,6 +300,7 @@ async function onFileSelected(event) {
     }
     shotsData.value = [{ ...mapped, hue: 96 }, ...shotsData.value.filter((s) => typeof s.id === 'string')]
     risksData.value = mapRisks(shotsData.value)
+    currentPage.value = 1
   } catch (err) {
     uploadError.value = err.message || 'Gagal menganalisis foto tanaman.'
   } finally {
@@ -483,14 +495,37 @@ async function onFileSelected(event) {
       </div>
       <p v-else class="empty">Tidak ada gambar yang cocok dengan pencarianmu.</p>
 
-      <button
-        v-if="shown.length < filtered.length"
-        type="button"
-        class="btn btn--ghost more"
-        @click="visible += 6"
-      >
-        Muat lebih banyak
-      </button>
+      <nav v-if="totalPages > 1" class="pager" aria-label="Navigasi halaman galeri">
+        <button
+          type="button"
+          class="pager__btn"
+          :disabled="safePage <= 1"
+          @click="currentPage = safePage - 1"
+        >
+          ‹ Sebelumnya
+        </button>
+        <div class="pager__pages">
+          <button
+            v-for="p in totalPages"
+            :key="p"
+            type="button"
+            class="pager__num"
+            :class="{ 'pager__num--active': p === safePage }"
+            :aria-current="p === safePage ? 'page' : undefined"
+            @click="currentPage = p"
+          >
+            {{ p }}
+          </button>
+        </div>
+        <button
+          type="button"
+          class="pager__btn"
+          :disabled="safePage >= totalPages"
+          @click="currentPage = safePage + 1"
+        >
+          Berikutnya ›
+        </button>
+      </nav>
     </section>
   </div>
 </template>
