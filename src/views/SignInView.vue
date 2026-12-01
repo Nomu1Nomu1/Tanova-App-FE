@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { api } from '../services/api'
 import mailIcon from '../assets/icons/mail-outline.svg'
 import lockIcon from '../assets/icons/lock-outline.svg'
@@ -8,40 +8,116 @@ import heroIllustration from '../assets/icons/hero-illustration.svg'
 
 const emit = defineEmits(['login-success'])
 
+const authMode = ref('login') // 'login' | 'forgot' | 'reset'
 const username = ref('')
 const password = ref('')
+const email = ref('')
+const resetToken = ref('')
+const newPassword = ref('')
+const confirmPassword = ref('')
 const showPassword = ref(false)
 const isLoading = ref(false)
+const statusMsg = ref('')
+const errorMsg = ref('')
+
+onMounted(() => {
+  const params = new URLSearchParams(window.location.search)
+  const tokenParam = params.get('token')
+  if (tokenParam) {
+    resetToken.value = tokenParam
+    authMode.value = 'reset'
+  } else if (window.location.pathname.includes('reset-password')) {
+    authMode.value = 'reset'
+  }
+})
+
+function switchMode(mode) {
+  authMode.value = mode
+  statusMsg.value = ''
+  errorMsg.value = ''
+  showPassword.value = false
+}
 
 async function onSubmit() {
-  const usernameValue = username.value.trim()
-  if (!usernameValue || !password.value) {
-    alert('Username dan password wajib diisi.')
+  errorMsg.value = ''
+  statusMsg.value = ''
+
+  if (authMode.value === 'login') {
+    const usernameValue = username.value.trim()
+    if (!usernameValue || !password.value) {
+      errorMsg.value = 'Username dan password wajib diisi.'
+      return
+    }
+
+    try {
+      isLoading.value = true
+      const response = await api.login({
+        username: usernameValue,
+        password: password.value,
+      })
+
+      const token = response.access_token || response.token
+      if (token) localStorage.setItem('tanova_token', token)
+      if (response.refresh_token) localStorage.setItem('tanova_refresh_token', response.refresh_token)
+
+      const profile = response.user || (await api.getMe())
+      localStorage.setItem('tanova_user', JSON.stringify(profile))
+      emit('login-success', profile)
+    } catch (error) {
+      errorMsg.value = error.message || 'Login gagal. Periksa kembali username dan password Anda.'
+    } finally {
+      isLoading.value = false
+    }
+    return
+  }
+
+  if (authMode.value === 'forgot') {
+    const emailValue = email.value.trim()
+    if (!emailValue) {
+      errorMsg.value = 'Email wajib diisi.'
+      return
+    }
+    try {
+      isLoading.value = true
+      const res = await api.forgotPassword(emailValue)
+      if (res.debug_reset_token) {
+        resetToken.value = res.debug_reset_token
+        authMode.value = 'reset'
+        statusMsg.value = 'Token reset dibuat (mode lokal). Silakan buat password baru.'
+      } else {
+        statusMsg.value = res.message || 'Jika email terdaftar, tautan reset password akan dikirim.'
+      }
+    } catch (error) {
+      errorMsg.value = error.message || 'Gagal mengirim permintaan reset password.'
+    } finally {
+      isLoading.value = false
+    }
+    return
+  }
+
+  const tokenValue = resetToken.value.trim()
+  if (!tokenValue || newPassword.value.length < 8) {
+    errorMsg.value = 'Token wajib diisi dan password baru minimal 8 karakter.'
+    return
+  }
+  if (newPassword.value !== confirmPassword.value) {
+    errorMsg.value = 'Konfirmasi password tidak sama.'
     return
   }
 
   try {
     isLoading.value = true
-
-    const response = await api.login({
-      username: usernameValue,
-      password: password.value,
-    })
-
-    const token = response.access_token || response.token
-    if (token) {
-      localStorage.setItem('tanova_token', token)
+    const res = await api.resetPassword(tokenValue, newPassword.value)
+    resetToken.value = ''
+    newPassword.value = ''
+    confirmPassword.value = ''
+    if (window.location.search.includes('token=')) {
+      window.history.replaceState({}, '', '/')
     }
-    if (response.refresh_token) {
-      localStorage.setItem('tanova_refresh_token', response.refresh_token)
-    }
-
-    const profile = response.user || (await api.getMe())
-    localStorage.setItem('tanova_user', JSON.stringify(profile))
-
-    emit('login-success', profile)
+    authMode.value = 'login'
+    statusMsg.value = res.message || 'Password berhasil direset. Silakan login.'
   } catch (error) {
-    alert(error.message || 'Login gagal. Periksa kembali username dan password Anda.')
+    errorMsg.value = error.message || 'Gagal mereset password.'
   } finally {
     isLoading.value = false
   }
@@ -52,12 +128,17 @@ async function onSubmit() {
   <main class="signin">
     <section class="signin__form-side">
       <header class="signin__title">
-        <h1>Sign In</h1>
-        <p>Gunakan Username dan Password akun Tanova Anda</p>
+        <h1>{{ authMode === 'login' ? 'Sign In' : authMode === 'forgot' ? 'Lupa Password' : 'Reset Password' }}</h1>
+        <p v-if="authMode === 'login'">Gunakan Username dan Password akun Tanova Anda</p>
+        <p v-else-if="authMode === 'forgot'">Masukkan email akun Anda untuk menerima tautan reset password</p>
+        <p v-else>Masukkan token reset dan password baru Anda (minimal 8 karakter)</p>
       </header>
 
       <form class="signin__form" @submit.prevent="onSubmit">
-        <div class="card">
+        <p v-if="errorMsg" class="signin__msg signin__msg--err" role="alert">{{ errorMsg }}</p>
+        <p v-else-if="statusMsg" class="signin__msg signin__msg--ok" role="status">{{ statusMsg }}</p>
+
+        <div v-if="authMode === 'login'" class="card">
           <div class="field">
             <label for="username">Username</label>
             <div class="input">
@@ -101,10 +182,114 @@ async function onSubmit() {
           </div>
         </div>
 
-        <a class="signin__forgot" href="#">Forget Password?</a>
+        <div v-else-if="authMode === 'forgot'" class="card">
+          <div class="field">
+            <label for="reset-email">Email</label>
+            <div class="input">
+              <img class="input__icon input__icon--left" :src="mailIcon" alt="" />
+              <input
+                id="reset-email"
+                v-model="email"
+                type="email"
+                name="email"
+                placeholder="nama@email.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="card">
+          <div class="field">
+            <label for="reset-token">Token Reset</label>
+            <div class="input">
+              <img class="input__icon input__icon--left" :src="lockIcon" alt="" />
+              <input
+                id="reset-token"
+                v-model="resetToken"
+                type="text"
+                placeholder="Tempel token dari email"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="new-password">Password Baru</label>
+            <div class="input">
+              <img class="input__icon input__icon--left" :src="lockIcon" alt="" />
+              <input
+                id="new-password"
+                v-model="newPassword"
+                :type="showPassword ? 'text' : 'password'"
+                placeholder="Minimal 8 karakter"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                class="input__toggle"
+                :class="{ 'input__toggle--active': showPassword }"
+                :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+                :aria-pressed="showPassword"
+                @click="showPassword = !showPassword"
+              >
+                <img :src="visibilityOffIcon" alt="" />
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="confirm-password">Konfirmasi Password</label>
+            <div class="input">
+              <img class="input__icon input__icon--left" :src="lockIcon" alt="" />
+              <input
+                id="confirm-password"
+                v-model="confirmPassword"
+                :type="showPassword ? 'text' : 'password'"
+                placeholder="Ulangi password baru"
+                autocomplete="new-password"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="signin__links">
+          <button
+            v-if="authMode === 'login'"
+            type="button"
+            class="signin__forgot"
+            @click="switchMode('forgot')"
+          >
+            Forget Password?
+          </button>
+          <template v-else>
+            <button type="button" class="signin__forgot" @click="switchMode('login')">
+              Kembali ke Sign In
+            </button>
+            <button
+              v-if="authMode === 'forgot'"
+              type="button"
+              class="signin__forgot"
+              @click="switchMode('reset')"
+            >
+              Sudah punya token?
+            </button>
+          </template>
+        </div>
 
         <button type="submit" class="signin__button" :disabled="isLoading">
-          {{ isLoading ? 'MEMPROSES...' : 'SIGN IN' }}
+          {{
+            isLoading
+              ? 'MEMPROSES...'
+              : authMode === 'login'
+                ? 'SIGN IN'
+                : authMode === 'forgot'
+                  ? 'KIRIM TAUTAN RESET'
+                  : 'RESET PASSWORD'
+          }}
         </button>
       </form>
     </section>
@@ -284,8 +469,20 @@ async function onSubmit() {
   opacity: 0.4;
 }
 
-.signin__forgot {
+.signin__links {
+  display: flex;
+  justify-content: center;
+  gap: calc(20 * var(--u));
   width: 100%;
+  flex-wrap: wrap;
+}
+
+.signin__forgot {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
   font-size: calc(22.678 * var(--u));
   font-weight: 400;
   line-height: calc(26.801 * var(--u));
@@ -294,6 +491,26 @@ async function onSubmit() {
   color: var(--neutral-400);
   text-decoration: none;
   transition: color 0.15s ease;
+}
+
+.signin__msg {
+  width: 100%;
+  margin: 0;
+  padding: calc(10 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(8 * var(--u));
+  font-size: max(12px, calc(14 * var(--u)));
+  font-weight: 500;
+  text-align: center;
+}
+
+.signin__msg--err {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.signin__msg--ok {
+  color: #365314;
+  background: #ecfccb;
 }
 
 .signin__forgot:hover {

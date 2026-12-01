@@ -77,7 +77,7 @@ async function request(endpoint, options = {}) {
     Object.assign(headers, options.headers)
   }
 
-  const isAuthRoute = endpoint === '/auth/login' || endpoint === '/auth/refresh'
+  const isAuthRoute = endpoint.startsWith('/auth/') && endpoint !== '/auth/change-password'
 
   try {
     const response = await authFetch(
@@ -117,6 +117,20 @@ export const api = {
     return request('/auth/refresh', {
       method: 'POST',
       body: JSON.stringify({ refresh_token: refreshToken }),
+    })
+  },
+
+  async forgotPassword(email) {
+    return request('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    })
+  },
+
+  async resetPassword(token, newPassword) {
+    return request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, new_password: newPassword }),
     })
   },
 
