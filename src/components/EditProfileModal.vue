@@ -105,10 +105,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <input id="ep-phone" v-model="form.phone" type="tel" placeholder="+62 812 3456 7890" />
           </div>
 
-          <div class="field">
+          <!-- <div class="field">
             <label for="ep-pass">Password saat ini</label>
             <input id="ep-pass" v-model="form.current_password" type="password" autocomplete="current-password" placeholder="Masukkan password akun Anda" required />
-          </div>
+          </div> -->
 
           <p v-if="errorMsg" class="error" role="alert">{{ errorMsg }}</p>
         </div>
