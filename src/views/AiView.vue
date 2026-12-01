@@ -15,6 +15,7 @@ const sampleGrowth = {
   lastWeek: [0.35, 0.43, 0.38, 0.5, 0.2, 0.4, 0.6],
 }
 const growthData = ref(sampleGrowth)
+const growthTrend = ref('Tren meningkat')
 
 // Lebar grafik mengikuti lebar kartu, supaya tulisan sumbu tidak ikut membesar
 const chartWrap = ref(null)
@@ -76,10 +77,11 @@ const chart = computed(() => {
 })
 
 /* ---------- Prediksi kebutuhan ---------- */
-const needs = [
+const sampleNeeds = [
   { label: 'Volume Air', icon: 'drop', value: '45 L', pct: 72, note: '+12% vs minggu lalu' },
   { label: 'Campuran Nutrisi A', icon: 'flask', value: '120 ml', pct: 42, note: 'Estimasi untuk 7 hari mendatang' },
 ]
+const needs = ref(sampleNeeds)
 
 /* ---------- Prediksi hama & penyakit ---------- */
 // Data contoh (dipakai sampai data dari server masuk)
@@ -154,9 +156,11 @@ const loading = ref(true)
 const notice = ref('')
 
 onMounted(async () => {
-  const { growth, shots, risks, errors } = await loadAiOverview()
+  const { growth, trend, needs: realNeeds, shots, risks, errors } = await loadAiOverview()
 
   if (growth) growthData.value = growth
+  if (trend) growthTrend.value = trend
+  if (realNeeds?.length) needs.value = realNeeds
   if (shots.length) {
     shotsData.value = shots.map((s, i) => ({ ...s, hue: 92 + ((i * 7) % 24) }))
     risksData.value = risks
@@ -166,7 +170,7 @@ onMounted(async () => {
     notice.value = 'Belum login ke server, jadi halaman ini menampilkan data contoh.'
   } else if (errors.length) {
     notice.value = `${errors[0].message} Halaman ini menampilkan data contoh.`
-  } else if (!growth || !shots.length) {
+  } else if (!growth || !realNeeds?.length || !shots.length) {
     notice.value = 'Server belum mengirim data untuk sebagian kartu, kartu itu memakai data contoh.'
   }
   loading.value = false
@@ -374,7 +378,7 @@ async function onFileSelected(event) {
             <h3>Prediksi Pertumbuhan</h3>
             <p>{{ chartSubtitle }}</p>
           </div>
-          <span class="pill pill--soft pill--trend">Tren meningkat</span>
+          <span class="pill pill--soft pill--trend">{{ growthTrend }}</span>
         </div>
 
         <div ref="chartWrap" class="chart-wrap">

@@ -92,6 +92,74 @@ export function mapGrowth(raw) {
   }
 }
 
+const TREND_LABEL = {
+  improving: 'Tren meningkat',
+  declining: 'Tren menurun',
+  stable: 'Tren stabil',
+}
+
+/** Mengubah respons /ai/prediction menjadi data grafik & label tren (null jika belum tersedia). */
+export function mapPrediction(raw, growth) {
+  if (!raw?.available || !Array.isArray(raw.forecast) || raw.forecast.length < 2) return null
+  const vals = raw.forecast.map((f) => Number(f.predicted_health_score)).filter(Number.isFinite)
+  if (vals.length < 2) return null
+
+  const min = Math.min(...vals, 0)
+  const max = Math.max(...vals, 100)
+  const norm = (v) => (max === min ? 0.5 : (v - min) / (max - min))
+
+  return {
+    days: raw.forecast.map((f, i) => {
+      const t = parseTime(f.date)
+      return Number.isFinite(t) ? DAYS[wib(t).dow] : DAYS[(i + 1) % 7]
+    }),
+    thisWeek: vals.map(norm),
+    lastWeek: growth?.thisWeek ?? null,
+    trend: TREND_LABEL[raw.trend] || 'Tren stabil',
+  }
+}
+
+/** Mengubah metrik /dashboard/overview menjadi kartu Prediksi Kebutuhan (null jika tidak ada metrik). */
+export function mapNeeds(overview) {
+  const m = overview?.metrics || overview?.telemetry
+  if (!m || typeof m !== 'object') return null
+
+  const unwrap = (v) => (v && typeof v === 'object' ? (v.value ?? v.val ?? v.latest ?? null) : v)
+  const tankRaw = Number(unwrap(m.tank_level ?? m.water_level ?? m.level_tangki))
+  const ecRaw = Number(unwrap(m.ec ?? m.tds ?? m.ec_value))
+
+  const hasTank = Number.isFinite(tankRaw)
+  const hasEc = Number.isFinite(ecRaw)
+  if (!hasTank && !hasEc) return null
+
+  const items = []
+  if (hasTank) {
+    const pct = Math.max(0, Math.min(100, Math.round(tankRaw)))
+    items.push({
+      label: 'Volume Air',
+      icon: 'drop',
+      value: `${pct}%`,
+      pct,
+      note: pct < 75 ? 'Level tangki rendah · Perlu isi ulang' : 'Level tangki aman · Target ≥ 75%',
+    })
+  }
+  if (hasEc) {
+    const ec = Math.max(0, ecRaw)
+    const pct = Math.max(0, Math.min(100, Math.round((ec / 2.0) * 100)))
+    let note = 'Kadar nutrisi optimal (1.3–1.5 mS/cm)'
+    if (ec < 1.3) note = 'Nutrisi rendah · Tambah campuran nutrisi'
+    else if (ec > 1.5) note = 'Nutrisi tinggi · Perlu pengenceran air'
+    items.push({
+      label: 'Campuran Nutrisi A',
+      icon: 'flask',
+      value: `${ec.toFixed(2)} mS/cm`,
+      pct,
+      note,
+    })
+  }
+  return items
+}
+
 /** Satu diagnosis dari API -> bentuk yang dipakai galeri dan kartu hama/penyakit. */
 export function mapDiagnosis(item, assetBase = '') {
   const name = toText(pick(item, ['diagnosis', 'result', 'label', 'condition', 'disease_name', 'name', 'title'], '')) || 'Tidak diketahui'

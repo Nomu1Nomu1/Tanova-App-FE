@@ -8,7 +8,7 @@
 //
 // Nama parameter diambil dari dokumentasi OpenAPI (/docs/json). Bentuk RESPONS belum
 // didokumentasikan ("Default Response"), jadi aiMappers.js masih memakai perkiraan nama field.
-import { mapDiagnoses, mapGrowth, mapRisks } from './aiMappers.js'
+import { mapDiagnoses, mapGrowth, mapNeeds, mapPrediction, mapRisks } from './aiMappers.js'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
 const TOKEN_KEY = 'tanova_token'
@@ -99,17 +99,28 @@ export const aiService = {
  * Mengembalikan { growth, shots, risks, errors }.
  */
 export async function loadAiOverview() {
-  const [g, d] = await Promise.allSettled([aiService.growth(), aiService.diagnoses({ limit: 24 })])
+  const [g, p, d, o] = await Promise.allSettled([
+    aiService.growth(),
+    aiService.prediction({ days: 7 }),
+    aiService.diagnoses({ limit: 24 }),
+    request('/dashboard/overview'),
+  ])
 
   // Saat pengembangan, bentuk asli respons dicetak di Console (F12) untuk mencocokkan nama field.
   if (import.meta.env.DEV) {
     console.debug('[Tanova AI] respons /ai/growth', g.status === 'fulfilled' ? g.value : g.reason)
+    console.debug('[Tanova AI] respons /ai/prediction', p.status === 'fulfilled' ? p.value : p.reason)
     console.debug('[Tanova AI] respons /ai/diagnoses', d.status === 'fulfilled' ? d.value : d.reason)
+    console.debug('[Tanova AI] respons /dashboard/overview', o.status === 'fulfilled' ? o.value : o.reason)
   }
 
-  const errors = [g, d].filter((r) => r.status === 'rejected').map((r) => r.reason)
-  const growth = g.status === 'fulfilled' ? mapGrowth(g.value) : null
+  const errors = [g, p, d, o].filter((r) => r.status === 'rejected').map((r) => r.reason)
+  const rawGrowth = g.status === 'fulfilled' ? mapGrowth(g.value) : null
+  const predicted = p.status === 'fulfilled' ? mapPrediction(p.value, rawGrowth) : null
+  const growth = predicted ?? rawGrowth
+  const trend = predicted?.trend ?? null
+  const needs = o.status === 'fulfilled' ? mapNeeds(o.value) : null
   const shots = d.status === 'fulfilled' ? mapDiagnoses(d.value, API_ORIGIN) : []
 
-  return { growth, shots, risks: mapRisks(shots), errors }
+  return { growth, trend, needs, shots, risks: mapRisks(shots), errors }
 }
