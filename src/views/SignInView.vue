@@ -31,12 +31,12 @@ onMounted(() => {
   }
 })
 
-function switchMode(mode) {
-  authMode.value = mode
-  statusMsg.value = ''
-  errorMsg.value = ''
-  showPassword.value = false
-}
+// function switchMode(mode) {
+//   authMode.value = mode
+//   statusMsg.value = ''
+//   errorMsg.value = ''
+//   showPassword.value = false
+// }
 
 async function onSubmit() {
   errorMsg.value = ''
@@ -256,7 +256,7 @@ async function onSubmit() {
           </div>
         </div>
 
-        <div class="signin__links">
+        <!-- <div class="signin__links">
           <button
             v-if="authMode === 'login'"
             type="button"
@@ -278,7 +278,7 @@ async function onSubmit() {
               Sudah punya token?
             </button>
           </template>
-        </div>
+        </div> -->
 
         <button type="submit" class="signin__button" :disabled="isLoading">
           {{
