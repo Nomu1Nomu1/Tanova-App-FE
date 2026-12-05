@@ -12,7 +12,7 @@ const authMode = ref('login') // 'login' | 'forgot' | 'reset'
 const username = ref('')
 const password = ref('')
 const email = ref('')
-const resetToken = ref('')
+const otpCode = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
@@ -21,22 +21,46 @@ const statusMsg = ref('')
 const errorMsg = ref('')
 
 onMounted(() => {
-  const params = new URLSearchParams(window.location.search)
-  const tokenParam = params.get('token')
-  if (tokenParam) {
-    resetToken.value = tokenParam
-    authMode.value = 'reset'
-  } else if (window.location.pathname.includes('reset-password')) {
+  if (window.location.pathname.includes('reset-password')) {
     authMode.value = 'reset'
   }
 })
 
-// function switchMode(mode) {
-//   authMode.value = mode
-//   statusMsg.value = ''
-//   errorMsg.value = ''
-//   showPassword.value = false
-// }
+function switchMode(mode) {
+  authMode.value = mode
+  statusMsg.value = ''
+  errorMsg.value = ''
+  showPassword.value = false
+}
+
+async function sendOtp(emailValue) {
+  const res = await api.forgotPassword(emailValue)
+  authMode.value = 'reset'
+  if (res.debug_otp) {
+    otpCode.value = res.debug_otp
+    statusMsg.value = 'Kode OTP dibuat (mode lokal). Silakan buat password baru.'
+  } else {
+    statusMsg.value = res.message || 'Jika email terdaftar, kode OTP telah dikirim ke email Anda.'
+  }
+}
+
+async function resendOtp() {
+  errorMsg.value = ''
+  statusMsg.value = ''
+  const emailValue = email.value.trim()
+  if (!emailValue) {
+    errorMsg.value = 'Masukkan email terlebih dahulu untuk mengirim ulang OTP.'
+    return
+  }
+  try {
+    isLoading.value = true
+    await sendOtp(emailValue)
+  } catch (error) {
+    errorMsg.value = error.message || 'Gagal mengirim ulang kode OTP.'
+  } finally {
+    isLoading.value = false
+  }
+}
 
 async function onSubmit() {
   errorMsg.value = ''
@@ -79,25 +103,19 @@ async function onSubmit() {
     }
     try {
       isLoading.value = true
-      const res = await api.forgotPassword(emailValue)
-      if (res.debug_reset_token) {
-        resetToken.value = res.debug_reset_token
-        authMode.value = 'reset'
-        statusMsg.value = 'Token reset dibuat (mode lokal). Silakan buat password baru.'
-      } else {
-        statusMsg.value = res.message || 'Jika email terdaftar, tautan reset password akan dikirim.'
-      }
+      await sendOtp(emailValue)
     } catch (error) {
-      errorMsg.value = error.message || 'Gagal mengirim permintaan reset password.'
+      errorMsg.value = error.message || 'Gagal mengirim kode OTP reset password.'
     } finally {
       isLoading.value = false
     }
     return
   }
 
-  const tokenValue = resetToken.value.trim()
-  if (!tokenValue || newPassword.value.length < 8) {
-    errorMsg.value = 'Token wajib diisi dan password baru minimal 8 karakter.'
+  const emailValue = email.value.trim()
+  const otpValue = otpCode.value.trim()
+  if (!emailValue || !/^\d{6}$/.test(otpValue) || newPassword.value.length < 8) {
+    errorMsg.value = 'Email, kode OTP 6 digit, dan password baru minimal 8 karakter wajib diisi.'
     return
   }
   if (newPassword.value !== confirmPassword.value) {
@@ -107,13 +125,10 @@ async function onSubmit() {
 
   try {
     isLoading.value = true
-    const res = await api.resetPassword(tokenValue, newPassword.value)
-    resetToken.value = ''
+    const res = await api.resetPassword(emailValue, otpValue, newPassword.value)
+    otpCode.value = ''
     newPassword.value = ''
     confirmPassword.value = ''
-    if (window.location.search.includes('token=')) {
-      window.history.replaceState({}, '', '/')
-    }
     authMode.value = 'login'
     statusMsg.value = res.message || 'Password berhasil direset. Silakan login.'
   } catch (error) {
@@ -130,8 +145,8 @@ async function onSubmit() {
       <header class="signin__title">
         <h1>{{ authMode === 'login' ? 'Sign In' : authMode === 'forgot' ? 'Lupa Password' : 'Reset Password' }}</h1>
         <p v-if="authMode === 'login'">Gunakan Username dan Password akun Tanova Anda</p>
-        <p v-else-if="authMode === 'forgot'">Masukkan email akun Anda untuk menerima tautan reset password</p>
-        <p v-else>Masukkan token reset dan password baru Anda (minimal 8 karakter)</p>
+        <p v-else-if="authMode === 'forgot'">Masukkan email akun Anda untuk menerima kode OTP reset password</p>
+        <p v-else>Masukkan kode OTP 6 digit dari email dan password baru Anda (minimal 8 karakter)</p>
       </header>
 
       <form class="signin__form" @submit.prevent="onSubmit">
@@ -202,14 +217,34 @@ async function onSubmit() {
 
         <div v-else class="card">
           <div class="field">
-            <label for="reset-token">Token Reset</label>
+            <label for="otp-email">Email</label>
+            <div class="input">
+              <img class="input__icon input__icon--left" :src="mailIcon" alt="" />
+              <input
+                id="otp-email"
+                v-model="email"
+                type="email"
+                name="email"
+                placeholder="nama@email.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="reset-otp">Kode OTP (6 digit)</label>
             <div class="input">
               <img class="input__icon input__icon--left" :src="lockIcon" alt="" />
               <input
-                id="reset-token"
-                v-model="resetToken"
+                id="reset-otp"
+                v-model="otpCode"
                 type="text"
-                placeholder="Tempel token dari email"
+                inputmode="numeric"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                placeholder="Masukkan 6 digit kode OTP"
+                autocomplete="one-time-code"
                 required
               />
             </div>
@@ -256,14 +291,14 @@ async function onSubmit() {
           </div>
         </div>
 
-        <!-- <div class="signin__links">
+        <div class="signin__links">
           <button
             v-if="authMode === 'login'"
             type="button"
             class="signin__forgot"
             @click="switchMode('forgot')"
           >
-            Forget Password?
+            Lupa Password?
           </button>
           <template v-else>
             <button type="button" class="signin__forgot" @click="switchMode('login')">
@@ -275,10 +310,19 @@ async function onSubmit() {
               class="signin__forgot"
               @click="switchMode('reset')"
             >
-              Sudah punya token?
+              Sudah punya kode OTP?
+            </button>
+            <button
+              v-else
+              type="button"
+              class="signin__forgot"
+              :disabled="isLoading"
+              @click="resendOtp"
+            >
+              Kirim ulang OTP
             </button>
           </template>
-        </div> -->
+        </div>
 
         <button type="submit" class="signin__button" :disabled="isLoading">
           {{
@@ -287,7 +331,7 @@ async function onSubmit() {
               : authMode === 'login'
                 ? 'SIGN IN'
                 : authMode === 'forgot'
-                  ? 'KIRIM TAUTAN RESET'
+                  ? 'KIRIM KODE OTP'
                   : 'RESET PASSWORD'
           }}
         </button>

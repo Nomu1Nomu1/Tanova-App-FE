@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import { showAlert } from '../services/dialog'
 
 // Data state untuk form Edit Profil
 const namaLengkap = ref('Budi Santoso')
@@ -8,11 +9,11 @@ const nomorTelepon = ref('')
 const zonaWaktu = ref('WIB (UTC+7)')
 
 function handleSave() {
-  alert('Perubahan profil berhasil disimpan!')
+  showAlert('Perubahan profil berhasil disimpan!')
 }
 
 function handleCancel() {
-  alert('Perubahan dibatalkan.')
+  showAlert('Perubahan dibatalkan.')
 }
 </script>
 

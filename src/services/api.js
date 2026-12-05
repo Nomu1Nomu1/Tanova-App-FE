@@ -127,10 +127,10 @@ export const api = {
     })
   },
 
-  async resetPassword(token, newPassword) {
+  async resetPassword(email, otp, newPassword) {
     return request('/auth/reset-password', {
       method: 'POST',
-      body: JSON.stringify({ token, new_password: newPassword }),
+      body: JSON.stringify({ email, otp, new_password: newPassword }),
     })
   },
 

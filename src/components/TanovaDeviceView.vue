@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '../services/api'
+import { showAlert } from '../services/dialog'
 
 const searchQuery = ref('')
 const selectedStatus = ref('Semua Status')
@@ -465,16 +466,16 @@ async function handleRefresh() {
 }
 
 function handleAddDevice() {
-  alert('Pengelolaan dan penambahan perangkat dilakukan melalui Panel Administrator.')
+  showAlert('Pengelolaan dan penambahan perangkat dilakukan melalui Panel Administrator.')
 }
 
 async function handleCalibrate() {
   if (!selectedDevice.value) {
-    alert('Pilih perangkat terlebih dahulu.')
+    await showAlert('Pilih perangkat terlebih dahulu.')
     return
   }
 
-  alert(`Memulai proses kalibrasi untuk perangkat: ${selectedDevice.value.name}`)
+  await showAlert(`Memulai proses kalibrasi untuk perangkat: ${selectedDevice.value.name}`, 'Kalibrasi Perangkat')
 }
 
 //LIFECYCLE

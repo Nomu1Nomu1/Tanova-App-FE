@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from '../components/Icon.vue'
 import AddAlertModal from '../components/AddAlertModal.vue'
 import { api } from '../services/api'
+import { showAlert } from '../services/dialog'
 
 // Foto diagnosis disajikan backend dari /uploads (di luar prefix /api/v1)
 const API_ORIGIN = new URL(import.meta.env.VITE_API_BASE_URL || '/', window.location.href).origin
@@ -274,7 +275,7 @@ async function togglePump() {
     pumpOn.value = targetState
   } catch (error) {
     console.error('Gagal mengubah status pompa:', error)
-    alert(error.message || 'Gagal mengubah status pompa air.')
+    await showAlert(error.message || 'Gagal mengubah status pompa air.', 'Gagal', 'danger')
   } finally {
     isTogglingPump.value = false
   }
@@ -536,7 +537,7 @@ async function handleExportCsv() {
     window.URL.revokeObjectURL(url)
   } catch (error) {
     console.error('Gagal mengekspor CSV:', error)
-    alert(error.message || 'Gagal mengekspor CSV telemetri.')
+    await showAlert(error.message || 'Gagal mengekspor CSV telemetri.', 'Gagal', 'danger')
   } finally {
     isExporting.value = false
   }

@@ -1,11 +1,12 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { api } from '../services/api'
+import { showAlert, showConfirm } from '../services/dialog'
 
 const emit = defineEmits(['logout'])
 
-function handleSignOut() {
-  if (confirm('Apakah Anda yakin ingin keluar dari Panel Administrator?')) {
+async function handleSignOut() {
+  if (await showConfirm('Apakah Anda yakin ingin keluar dari Panel Administrator?', 'Keluar', { confirmText: 'Ya, Keluar', tone: 'danger' })) {
     emit('logout')
   }
 }
@@ -102,7 +103,7 @@ function handleCloseUserModal() {
 
 async function handleSaveDevice() {
   if (!newDevice.value.name || !newDevice.value.thingsboardId) {
-    alert('Nama device dan ThingsBoard Device ID wajib diisi!')
+    await showAlert('Nama device dan ThingsBoard Device ID wajib diisi!', 'Validasi', 'danger')
     return
   }
 
@@ -112,7 +113,7 @@ async function handleSaveDevice() {
     // Jika memilih membuat greenhouse baru
     if (newDevice.value.greenhouseOption === 'new') {
       if (!newDevice.value.newGreenhouseName) {
-        alert('Nama greenhouse baru wajib diisi!')
+        await showAlert('Nama greenhouse baru wajib diisi!', 'Validasi', 'danger')
         return
       }
       const newGh = await api.createGreenhouse({
@@ -132,7 +133,7 @@ async function handleSaveDevice() {
       tb_password: newDevice.value.tbPassword,
     })
 
-    alert('Device berhasil ditambahkan dan dihubungkan!')
+    await showAlert('Device berhasil ditambahkan dan dihubungkan!', 'Berhasil')
     showAddDeviceModal.value = false
 
     // Reset form & muat ulang data terbaru
@@ -149,7 +150,7 @@ async function handleSaveDevice() {
     }
     loadAdminData()
   } catch (error) {
-    alert(error.message || 'Gagal menyimpan device.')
+    await showAlert(error.message || 'Gagal menyimpan device.', 'Gagal', 'danger')
   }
 }
 
@@ -160,7 +161,7 @@ async function handleSaveUser() {
     !newUser.value.email ||
     !newUser.value.password
   ) {
-    alert('Nama lengkap, username, email, dan password wajib diisi!')
+    await showAlert('Nama lengkap, username, email, dan password wajib diisi!', 'Validasi', 'danger')
     return
   }
 
@@ -176,7 +177,7 @@ async function handleSaveUser() {
       greenhouse_ids: newUser.value.selectedGreenhouses,
     })
 
-    alert('Akun user berhasil dibuat!')
+    await showAlert('Akun user berhasil dibuat!', 'Berhasil')
     showAddUserModal.value = false
 
     // Reset form & muat ulang data terbaru
@@ -191,7 +192,7 @@ async function handleSaveUser() {
     }
     loadAdminData()
   } catch (error) {
-    alert(error.message || 'Gagal membuat akun user.')
+    await showAlert(error.message || 'Gagal membuat akun user.', 'Gagal', 'danger')
   }
 }
 
@@ -250,11 +251,11 @@ async function handleUpdateDevice() {
     // Panggil API PATCH untuk update informasi device
     await api.patchDevice(editingDeviceId.value, body)
 
-    alert('Perangkat berhasil diperbarui!')
+    await showAlert('Perangkat berhasil diperbarui!', 'Berhasil')
     showEditDeviceModal.value = false
     loadAdminData()
   } catch (error) {
-    alert(error.message || 'Gagal memperbarui perangkat.')
+    await showAlert(error.message || 'Gagal memperbarui perangkat.', 'Gagal', 'danger')
   }
 }
 
@@ -262,17 +263,17 @@ async function handleDeleteDevice(dev) {
   const deviceId = dev.id || dev._id
   const deviceName = dev.name || 'Perangkat ini'
 
-  if (!confirm(`Apakah Anda yakin ingin menghapus perangkat "${deviceName}"?`)) {
+  if (!(await showConfirm(`Apakah Anda yakin ingin menghapus perangkat "${deviceName}"?`, 'Hapus Perangkat', { confirmText: 'Ya, Hapus', tone: 'danger' }))) {
     return
   }
 
   try {
     // Panggil API DELETE device (khusus admin)
     await api.deleteDevice(deviceId)
-    alert('Perangkat berhasil dihapus.')
+    await showAlert('Perangkat berhasil dihapus.', 'Berhasil')
     loadAdminData()
   } catch (error) {
-    alert(error.message || 'Gagal menghapus perangkat.')
+    await showAlert(error.message || 'Gagal menghapus perangkat.', 'Gagal', 'danger')
   }
 }
 
@@ -316,11 +317,11 @@ async function handleUpdateGreenhouse() {
       description: editGreenhouseForm.value.description,
     })
 
-    alert('Greenhouse berhasil diperbarui!')
+    await showAlert('Greenhouse berhasil diperbarui!', 'Berhasil')
     showEditGreenhouseModal.value = false
     loadAdminData()
   } catch (error) {
-    alert(error.message || 'Gagal memperbarui greenhouse.')
+    await showAlert(error.message || 'Gagal memperbarui greenhouse.', 'Gagal', 'danger')
   }
 }
 
@@ -328,17 +329,17 @@ async function handleDeleteGreenhouse(gh) {
   const ghId = gh.id || gh._id
   const ghName = gh.name || 'Greenhouse ini'
 
-  if (!confirm(`Apakah Anda yakin ingin menghapus greenhouse "${ghName}"?`)) {
+  if (!(await showConfirm(`Apakah Anda yakin ingin menghapus greenhouse "${ghName}"?`, 'Hapus Greenhouse', { confirmText: 'Ya, Hapus', tone: 'danger' }))) {
     return
   }
 
   try {
     // Panggil API DELETE greenhouse (khusus admin)
     await api.deleteGreenhouse(ghId)
-    alert('Greenhouse berhasil dihapus.')
+    await showAlert('Greenhouse berhasil dihapus.', 'Berhasil')
     loadAdminData()
   } catch (error) {
-    alert(error.message || 'Gagal menghapus greenhouse.')
+    await showAlert(error.message || 'Gagal menghapus greenhouse.', 'Gagal', 'danger')
   }
 }
 
@@ -392,11 +393,11 @@ async function handleUpdateUser() {
       is_active: Boolean(editUserForm.value.is_active),
     })
 
-    alert('Informasi akun berhasil diperbarui!')
+    await showAlert('Informasi akun berhasil diperbarui!', 'Berhasil')
     showEditUserModal.value = false
     loadAdminData()
   } catch (error) {
-    alert(error.message || 'Gagal memperbarui akun.')
+    await showAlert(error.message || 'Gagal memperbarui akun.', 'Gagal', 'danger')
   }
 }
 
@@ -413,7 +414,7 @@ function handleCloseResetPasswordModal() {
 
 async function handleResetPassword() {
   if (!resettingUserId.value || !newPasswordForm.value.password) {
-    alert('Masukkan password baru terlebih dahulu.')
+    await showAlert('Masukkan password baru terlebih dahulu.', 'Validasi', 'danger')
     return
   }
   try {
@@ -422,10 +423,10 @@ async function handleResetPassword() {
       password: newPasswordForm.value.password,
     })
 
-    alert('Password pengguna berhasil direset!')
+    await showAlert('Password pengguna berhasil direset!', 'Berhasil')
     showResetPasswordModal.value = false
   } catch (error) {
-    alert(error.message || 'Gagal mereset password.')
+    await showAlert(error.message || 'Gagal mereset password.', 'Gagal', 'danger')
   }
 }
 
@@ -433,17 +434,17 @@ async function handleDeleteUser(usr) {
   const userId = usr.id || usr._id
   const userName = usr.name || usr.username || 'Pengguna ini'
 
-  if (!confirm(`Apakah Anda yakin ingin menghapus akun "${userName}"?`)) {
+  if (!(await showConfirm(`Apakah Anda yakin ingin menghapus akun "${userName}"?`, 'Hapus Akun', { confirmText: 'Ya, Hapus', tone: 'danger' }))) {
     return
   }
 
   try {
     // Panggil API DELETE user
     await api.deleteUser(userId)
-    alert('Akun pengguna berhasil dihapus.')
+    await showAlert('Akun pengguna berhasil dihapus.', 'Berhasil')
     loadAdminData()
   } catch (error) {
-    alert(error.message || 'Gagal menghapus akun.')
+    await showAlert(error.message || 'Gagal menghapus akun.', 'Gagal', 'danger')
   }
 }
 </script>
@@ -1369,7 +1370,9 @@ async function handleDeleteUser(usr) {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.5);
+  padding: 16px;
+  background: rgba(23, 30, 15, 0.2);
+  backdrop-filter: blur(1px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1377,30 +1380,48 @@ async function handleDeleteUser(usr) {
 }
 
 .modal-card {
-  background: #fff;
-  border-radius: 12px;
+  background: #fffefb;
+  border-radius: 24px;
   width: 550px;
-  max-width: 90%;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  max-width: 100%;
+  box-shadow: 0 20px 50px rgba(40, 60, 10, 0.25);
   display: flex;
   flex-direction: column;
   max-height: 90vh;
+  overflow: hidden;
+  color: #2d3f0d;
 }
 
 .modal-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid #eee;
+  padding: 18px 20px;
+  border-bottom: 1px solid #f3f0d6;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
+.modal-header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #2d3f0d;
+}
+
 .btn-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   background: none;
   border: none;
+  border-radius: 8px;
   font-size: 16px;
   cursor: pointer;
-  color: #666;
+  color: #2d3f0d;
+}
+
+.btn-close:hover {
+  background: #eef5dc;
 }
 
 .modal-body {
@@ -1410,8 +1431,8 @@ async function handleDeleteUser(usr) {
 }
 
 .modal-footer {
-  padding: 16px 20px;
-  border-top: 1px solid #eee;
+  padding: 14px 20px;
+  border-top: 1px solid #f3f0d6;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -1424,21 +1445,23 @@ async function handleDeleteUser(usr) {
 .form-group label {
   display: block;
   font-weight: 600;
-  color: #333;
+  color: #3a442c;
   margin-bottom: 6px;
 }
 
 .form-input {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  padding: 9px 12px;
+  border: 1px solid #e5e2c8;
+  border-radius: 10px;
   font-size: 13px;
+  background: #fff;
   box-sizing: border-box;
 }
 
 .form-input:focus {
-  border-color: #93ba39;
+  border-color: var(--green-500, #93ba39);
+  box-shadow: 0 0 0 3px rgba(147, 186, 57, 0.2);
   outline: none;
 }
 

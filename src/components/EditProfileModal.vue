@@ -7,11 +7,18 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'saved'])
 
+function normalizeLocalPhone(value) {
+  let digits = String(value || '').replace(/\D/g, '')
+  if (digits.startsWith('62')) digits = digits.slice(2)
+  else if (digits.startsWith('0')) digits = digits.slice(1)
+  return digits
+}
+
 const form = reactive({
   name: props.user?.name || '',
   username: props.user?.username || '',
   email: props.user?.email || '',
-  phone: props.user?.phone || '',
+  phone: normalizeLocalPhone(props.user?.phone),
   current_password: '',
 })
 
@@ -28,11 +35,14 @@ async function onSave() {
 
   // Kirim hanya field yang berubah
   const body = {}
-  const fields = ['name', 'username', 'email', 'phone']
+  const fields = ['name', 'username', 'email']
   for (const key of fields) {
     const value = form[key].trim()
     if (value !== (props.user?.[key] || '')) body[key] = value
   }
+  const localPhone = normalizeLocalPhone(form.phone)
+  const fullPhone = localPhone ? `+62${localPhone}` : ''
+  if (fullPhone !== (props.user?.phone || '')) body.phone = fullPhone
 
   if (Object.keys(body).length === 0) {
     emit('close')
@@ -74,10 +84,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <form class="modal" role="dialog" aria-labelledby="edit-profile-title" @submit.prevent="onSave">
         <header class="modal__head">
           <h2 id="edit-profile-title">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-              <path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-            </svg>
+            <span class="modal__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+            </span>
             Edit Informasi Akun
           </h2>
           <button type="button" class="modal__close" aria-label="Tutup" @click="emit('close')">×</button>
@@ -102,7 +114,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
           <div class="field">
             <label for="ep-phone">Nomor Telepon</label>
-            <input id="ep-phone" v-model="form.phone" type="tel" placeholder="+62 812 3456 7890" />
+            <div class="phone-group">
+              <span class="phone-prefix" aria-hidden="true">+62</span>
+              <input
+                id="ep-phone"
+                :value="form.phone"
+                type="tel"
+                inputmode="numeric"
+                placeholder="81234567890"
+                @input="form.phone = normalizeLocalPhone($event.target.value)"
+              />
+            </div>
           </div>
 
           <!-- <div class="field">
@@ -132,18 +154,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(120, 150, 60, 0.35);
+  backdrop-filter: blur(1px);
 }
 
 .modal {
   width: min(560px, 100%);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  font-family: inherit;
-  color: #222;
+  background: #fffefb;
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(40, 60, 10, 0.25);
+  font-family: var(--font-sans, 'Kumbh Sans', system-ui, sans-serif);
+  color: #2d3f0d;
 }
 
 .modal__head {
@@ -151,27 +174,43 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   align-items: center;
   justify-content: space-between;
   padding: 18px 20px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid #f3f0d6;
 }
 .modal__head h2 {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   font-size: 17px;
   font-weight: 700;
+  color: #2d3f0d;
+}
+.modal__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: #5c7a1a;
+  background: #eef5dc;
+  border-radius: 10px;
 }
 .modal__close {
-  padding: 0 6px;
-  font-size: 24px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 22px;
   line-height: 1;
-  color: #666;
+  color: #2d3f0d;
   background: none;
   border: 0;
+  border-radius: 8px;
   cursor: pointer;
 }
 .modal__close:hover {
-  color: #111;
+  background: #eef5dc;
 }
 
 .modal__body {
@@ -214,13 +253,48 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   font: inherit;
   font-size: 14px;
   background: #fff;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  border: 1px solid #e5e2c8;
+  border-radius: 10px;
 }
 .field input:focus {
-  border-color: #93ba39;
+  border-color: var(--green-500, #93ba39);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(147, 186, 57, 0.25);
+  box-shadow: 0 0 0 3px rgba(147, 186, 57, 0.2);
+}
+
+.phone-group {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #e5e2c8;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.phone-group:focus-within {
+  border-color: var(--green-500, #93ba39);
+  box-shadow: 0 0 0 3px rgba(147, 186, 57, 0.2);
+}
+.phone-prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #5c7a1a;
+  background: #eef5dc;
+  border-right: 1px solid #e5e2c8;
+  user-select: none;
+}
+.phone-group input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.phone-group input:focus {
+  box-shadow: none;
 }
 
 .error {
@@ -237,32 +311,32 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 20px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid #f3f0d6;
 }
 .btn-cancel,
 .btn-save {
   padding: 10px 18px;
   font: inherit;
-  font-size: 14px;
-  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
   cursor: pointer;
 }
 .btn-cancel {
-  color: #333;
+  color: #3a442c;
   background: #fff;
-  border: 1px solid #ccc;
+  border: 1px solid #e5e2c8;
 }
 .btn-cancel:hover {
-  background: #f5f5f5;
+  background: #f7f5e8;
 }
 .btn-save {
-  font-weight: 600;
   color: #fff;
-  background: #93ba39;
+  background: var(--green-500, #93ba39);
   border: 0;
 }
 .btn-save:hover:not(:disabled) {
-  background: #82a532;
+  background: var(--bg-brand, #789e29);
 }
 .btn-save:disabled {
   opacity: 0.6;

@@ -6,6 +6,7 @@ import DashboardView from './views/DashboardView.vue'
 import AiView from './views/AiView.vue'
 import TanovaDeviceView from './components/TanovaDeviceView.vue'
 import AdminView from './views/AdminView.vue'
+import AppDialog from './components/AppDialog.vue'
 
 const isLoggedIn = ref(false)
 const currentUser = ref(null)
@@ -74,6 +75,8 @@ const activeMenu = computed(() => (page.value === 'profile' ? 'dashboard' : page
       {{ page === 'profile' ? 'Profil Pengguna' : 'Halaman tidak ditemukan' }} 
     </p>
   </AppLayout>
+
+  <AppDialog />
 </template>
 
 <style scoped>
