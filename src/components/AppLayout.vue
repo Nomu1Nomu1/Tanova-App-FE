@@ -610,9 +610,9 @@ onBeforeUnmount(() => {
   height: 36px;
   padding: 0;
   color: var(--green-900);
-  background: #fff;
+  background: var(--green-100);
   border: 0;
-  border-radius: 10px;
+  /*border-radius: 10px;*/
   cursor: pointer;
 }
 

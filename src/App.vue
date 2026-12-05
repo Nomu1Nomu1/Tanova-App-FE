@@ -63,7 +63,6 @@ const activeMenu = computed(() => (page.value === 'profile' ? 'dashboard' : page
     :active="activeMenu"
     :status-label="statusLabel"
     :status-badge="statusBadge"
-    :dashboard-label="page === 'ai' ? 'Dasbor' : 'Dashboard'"
     @navigate="page = $event"
     @edit-profile="page = 'profile'"
     @logout="handleLogout"
