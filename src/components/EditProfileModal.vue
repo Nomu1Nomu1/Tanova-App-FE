@@ -127,10 +127,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </div>
           </div>
 
-          <!-- <div class="field">
+           <div class="field">
             <label for="ep-pass">Password saat ini</label>
             <input id="ep-pass" v-model="form.current_password" type="password" autocomplete="current-password" placeholder="Masukkan password akun Anda" required />
-          </div> -->
+          </div> 
 
           <p v-if="errorMsg" class="error" role="alert">{{ errorMsg }}</p>
         </div>
