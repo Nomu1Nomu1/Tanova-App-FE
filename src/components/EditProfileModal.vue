@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { api } from '../services/api'
 
 const props = defineProps({
@@ -24,6 +24,23 @@ const form = reactive({
 
 const isSaving = ref(false)
 const errorMsg = ref('')
+const showConfirmModal = ref(false)
+const confirmError = ref('')
+const pendingBody = ref(null)
+const confirmPassInput = ref(null)
+
+function buildChangedBody() {
+  const body = {}
+  const fields = ['name', 'username', 'email']
+  for (const key of fields) {
+    const value = form[key].trim()
+    if (value !== (props.user?.[key] || '')) body[key] = value
+  }
+  const localPhone = normalizeLocalPhone(form.phone)
+  const fullPhone = localPhone ? `+62${localPhone}` : ''
+  if (fullPhone !== (props.user?.phone || '')) body.phone = fullPhone
+  return body
+}
 
 async function onSave() {
   errorMsg.value = ''
@@ -34,45 +51,60 @@ async function onSave() {
   }
 
   // Kirim hanya field yang berubah
-  const body = {}
-  const fields = ['name', 'username', 'email']
-  for (const key of fields) {
-    const value = form[key].trim()
-    if (value !== (props.user?.[key] || '')) body[key] = value
-  }
-  const localPhone = normalizeLocalPhone(form.phone)
-  const fullPhone = localPhone ? `+62${localPhone}` : ''
-  if (fullPhone !== (props.user?.phone || '')) body.phone = fullPhone
-
+  const body = buildChangedBody()
   if (Object.keys(body).length === 0) {
     emit('close')
     return
   }
 
+  // Minta konfirmasi password saat ini melalui modal terpisah
+  pendingBody.value = body
+  form.current_password = ''
+  confirmError.value = ''
+  showConfirmModal.value = true
+  await nextTick()
+  confirmPassInput.value?.focus()
+}
+
+function closeConfirmModal() {
+  if (isSaving.value) return
+  showConfirmModal.value = false
+  form.current_password = ''
+  confirmError.value = ''
+}
+
+async function onConfirmSave() {
+  confirmError.value = ''
+
   // Backend mewajibkan password saat ini untuk setiap perubahan profil
   if (!form.current_password) {
-    errorMsg.value = 'Password saat ini wajib diisi untuk menyimpan perubahan.'
+    confirmError.value = 'Password saat ini wajib diisi untuk menyimpan perubahan.'
     return
   }
-  body.current_password = form.current_password
 
   try {
     isSaving.value = true
-    await api.patchMe(body)
+    await api.patchMe({
+      ...pendingBody.value,
+      current_password: form.current_password,
+    })
 
     const fresh = await api.getMe()
     localStorage.setItem('tanova_user', JSON.stringify(fresh))
     emit('saved', fresh)
+    showConfirmModal.value = false
     emit('close')
   } catch (error) {
-    errorMsg.value = error.message || 'Gagal menyimpan perubahan.'
+    confirmError.value = error.message || 'Gagal menyimpan perubahan.'
   } finally {
     isSaving.value = false
   }
 }
 
 function onKey(e) {
-  if (e.key === 'Escape') emit('close')
+  if (e.key !== 'Escape') return
+  if (showConfirmModal.value) closeConfirmModal()
+  else emit('close')
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
@@ -127,18 +159,56 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </div>
           </div>
 
-           <div class="field">
-            <label for="ep-pass">Password saat ini</label>
-            <input id="ep-pass" v-model="form.current_password" type="password" autocomplete="current-password" placeholder="Masukkan password akun Anda" required />
-          </div> 
-
           <p v-if="errorMsg" class="error" role="alert">{{ errorMsg }}</p>
         </div>
 
         <footer class="modal__foot">
           <button type="button" class="btn-cancel" @click="emit('close')">Batal</button>
+          <button type="submit" class="btn-save">Simpan Perubahan</button>
+        </footer>
+      </form>
+    </div>
+
+    <div v-if="showConfirmModal" class="overlay overlay--confirm" @mousedown.self="closeConfirmModal">
+      <form class="modal modal--confirm" role="dialog" aria-labelledby="confirm-profile-title" @submit.prevent="onConfirmSave">
+        <header class="modal__head">
+          <h2 id="confirm-profile-title">
+            <span class="modal__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            Konfirmasi Password
+          </h2>
+          <button type="button" class="modal__close" aria-label="Tutup" :disabled="isSaving" @click="closeConfirmModal">×</button>
+        </header>
+
+        <div class="modal__body">
+          <p class="confirm-desc">
+            Masukkan password akun Anda saat ini untuk menyimpan perubahan informasi profil.
+          </p>
+
+          <div class="field">
+            <label for="ep-pass">Password saat ini</label>
+            <input
+              id="ep-pass"
+              ref="confirmPassInput"
+              v-model="form.current_password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Masukkan password akun Anda"
+              required
+            />
+          </div>
+
+          <p v-if="confirmError" class="error" role="alert">{{ confirmError }}</p>
+        </div>
+
+        <footer class="modal__foot">
+          <button type="button" class="btn-cancel" :disabled="isSaving" @click="closeConfirmModal">Kembali</button>
           <button type="submit" class="btn-save" :disabled="isSaving">
-            {{ isSaving ? 'Menyimpan...' : 'Simpan Perubahan' }}
+            {{ isSaving ? 'Menyimpan...' : 'Konfirmasi & Simpan' }}
           </button>
         </footer>
       </form>
@@ -304,6 +374,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   color: #b3261e;
   background: #fdecea;
   border-radius: 8px;
+}
+
+.overlay--confirm {
+  z-index: 110;
+  background: rgba(23, 30, 15, 0.35);
+}
+
+.modal--confirm {
+  width: min(420px, 100%);
+}
+
+.confirm-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #556146;
 }
 
 .modal__foot {
