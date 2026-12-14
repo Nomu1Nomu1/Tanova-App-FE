@@ -62,6 +62,7 @@ async function resendOtp() {
   }
 }
 
+// Validasi password untuk login
 async function onSubmit() {
   errorMsg.value = ''
   statusMsg.value = ''
@@ -94,7 +95,7 @@ async function onSubmit() {
     }
     return
   }
-
+// 
   if (authMode.value === 'forgot') {
     const emailValue = email.value.trim()
     if (!emailValue) {
@@ -111,7 +112,7 @@ async function onSubmit() {
     }
     return
   }
-
+// Reset password via otp
   const emailValue = email.value.trim()
   const otpValue = otpCode.value.trim()
   if (!emailValue || !/^\d{6}$/.test(otpValue) || newPassword.value.length < 8) {
@@ -136,6 +137,7 @@ async function onSubmit() {
   } finally {
     isLoading.value = false
   }
+  // 
 }
 </script>
 

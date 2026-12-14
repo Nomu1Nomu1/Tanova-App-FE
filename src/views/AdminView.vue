@@ -28,9 +28,7 @@ async function loadAdminData() {
     ])
 
     devicesList.value = Array.isArray(devicesRes) ? devicesRes : devicesRes.data || []
-    greenhousesList.value = Array.isArray(greenhousesRes)
-      ? greenhousesRes
-      : greenhousesRes.data || []
+    greenhousesList.value = Array.isArray(greenhousesRes) ? greenhousesRes : greenhousesRes.data || []
     usersList.value = Array.isArray(usersRes) ? usersRes : usersRes.data || []
   } catch (error) {
     console.error('Gagal memuat data admin:', error)
@@ -75,16 +73,17 @@ const newDevice = ref({
 
 // State Modal Tambah User
 const showAddUserModal = ref(false)
+// Create user baru UserPassword 
 const newUser = ref({
   fullName: '',
   username: '',
   email: '',
   password: '',
-  phone: '',
+  phone: '', 
   role: 'operator',
   selectedGreenhouses: [],
 })
-
+//
 function handleOpenAddDevice() {
   showAddDeviceModal.value = true
 }
@@ -154,6 +153,7 @@ async function handleSaveDevice() {
   }
 }
 
+// Simpan akun baru user
 async function handleSaveUser() {
   if (
     !newUser.value.fullName ||
@@ -195,6 +195,7 @@ async function handleSaveUser() {
     await showAlert(error.message || 'Gagal membuat akun user.', 'Gagal', 'danger')
   }
 }
+//
 
 // State Modal Edit Device
 const showEditDeviceModal = ref(false)
@@ -401,6 +402,7 @@ async function handleUpdateUser() {
   }
 }
 
+// User Reset UserPassword dari admin
 function handleOpenResetPassword(usr) {
   resettingUserId.value = usr.id || usr._id
   newPasswordForm.value.password = ''
@@ -429,7 +431,7 @@ async function handleResetPassword() {
     await showAlert(error.message || 'Gagal mereset password.', 'Gagal', 'danger')
   }
 }
-
+//
 async function handleDeleteUser(usr) {
   const userId = usr.id || usr._id
   const userName = usr.name || usr.username || 'Pengguna ini'
@@ -736,7 +738,7 @@ async function handleDeleteUser(usr) {
               <input v-model="newDevice.tbUrl" type="text" class="form-input" />
             </div>
             <div class="form-group">
-              <label>Username ThingsBoard</label>
+              <label>Email ThingsBoard</label>
               <input
                 v-model="newDevice.tbUsername"
                 type="text"
@@ -850,7 +852,7 @@ async function handleDeleteUser(usr) {
               <input v-model="editDeviceForm.tb_url" type="text" class="form-input" />
             </div>
             <div class="form-group">
-              <label>Username ThingsBoard</label>
+              <label>Email ThingsBoard</label>
               <input v-model="editDeviceForm.tb_username" type="text" class="form-input" />
             </div>
           </div>
