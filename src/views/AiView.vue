@@ -219,6 +219,7 @@ const MAX_BYTES = 10 * 1024 * 1024 // sesuai MAX_UPLOAD_MB backend (10 MB)
 
 const fileInput = ref(null)
 const uploading = ref(false)
+const deletingId = ref(null)
 const uploadError = ref('')
 const uploadResult = ref(null)
 let previewObjectUrl = null
@@ -309,6 +310,23 @@ async function onFileSelected(event) {
     uploadError.value = err.message || 'Gagal menganalisis foto tanaman.'
   } finally {
     uploading.value = false
+  }
+}
+
+async function deleteShot(shot) {
+  if (!canUpload.value || typeof shot.id !== 'string' || deletingId.value) return
+  if (!window.confirm(`Hapus log diagnosis "${shot.name}" beserta gambarnya?`)) return
+
+  uploadError.value = ''
+  deletingId.value = shot.id
+  try {
+    await aiService.deleteDiagnosis(shot.id)
+    shotsData.value = shotsData.value.filter((s) => s.id !== shot.id)
+    risksData.value = mapRisks(shotsData.value)
+  } catch (err) {
+    uploadError.value = err.message || 'Gagal menghapus log diagnosis.'
+  } finally {
+    deletingId.value = null
   }
 }
 </script>
@@ -487,6 +505,17 @@ async function onFileSelected(event) {
             <img v-if="s.photo" :src="s.photo" :alt="`Foto tanaman ${s.zone}, hasil: ${s.name}`" class="shot__photo" loading="lazy" />
             <Icon v-else name="leaf" class="shot__leaf" />
             <span class="shot__zone">{{ s.zone }}</span>
+            <button
+              v-if="canUpload && typeof s.id === 'string'"
+              type="button"
+              class="shot__del"
+              :disabled="deletingId === s.id"
+              :aria-label="`Hapus log ${s.name}`"
+              title="Hapus log diagnosis"
+              @click="deleteShot(s)"
+            >
+              <Icon name="close" />
+            </button>
           </div>
           <div class="shot__body">
             <div>
@@ -925,6 +954,32 @@ button.tool:hover,
   color: var(--green-900);
   background: #fff;
   border-radius: 999px;
+}
+.shot__del {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--red-text);
+  background: rgba(255, 255, 255, 0.92);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.shot__del .icon {
+  width: 12px;
+  height: 12px;
+}
+.shot__del:hover {
+  background: #fde0e0;
+}
+.shot__del:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .shot__body {
   display: flex;

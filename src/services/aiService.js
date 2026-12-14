@@ -76,6 +76,7 @@ export const aiService = {
   //   severity: none | low | medium | high
   diagnoses: (params) => request('/ai/diagnoses', { query: params }),
   diagnosis: (id) => request(`/ai/diagnoses/${id}`),
+  deleteDiagnosis: (id) => request(`/ai/diagnoses/${id}`, { method: 'DELETE' }),
 
   // Rekomendasi AI yang masih pending. Query: device_id, limit (1-50), greenhouse_id
   recommendations: (params) => request('/ai/recommendations', { query: params }),
